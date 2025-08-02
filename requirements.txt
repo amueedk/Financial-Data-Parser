@@ -9,4 +9,6 @@ re
 datetime
 memory-profiler>=0.60.0
 cProfile
-pytest>=7.0.0 
+pytest>=7.0.0
+flask>=2.3.0
+werkzeug>=2.3.0 

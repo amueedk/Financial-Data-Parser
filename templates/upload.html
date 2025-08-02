@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}Upload Files - Financial Data Parser{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-upload me-2"></i>
+                    Upload Excel Files
+                </h5>
+            </div>
+            <div class="card-body">
+                <form method="POST" enctype="multipart/form-data" id="uploadForm">
+                    <div class="mb-4">
+                        <div class="upload-area" id="uploadArea">
+                            <div class="text-center p-5">
+                                <i class="fas fa-cloud-upload-alt fa-3x text-muted mb-3"></i>
+                                <h5>Drag and drop Excel files here</h5>
+                                <p class="text-muted">or click to browse</p>
+                                <input type="file" name="file" id="fileInput" class="d-none" accept=".xlsx,.xls,.XLSX">
+                                <button type="button" class="btn btn-outline-primary" onclick="document.getElementById('fileInput').click()">
+                                    <i class="fas fa-folder-open me-2"></i>
+                                    Choose File
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="fas fa-info-circle me-2"></i>Supported Formats:</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• <code>.xlsx</code> - Excel 2007+ files</li>
+                            <li>• <code>.xls</code> - Excel 97-2003 files</li>
+                            <li>• <code>.XLSX</code> - Excel files (case insensitive)</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <h6><i class="fas fa-lightbulb me-2"></i>Tips:</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• Maximum file size: 16MB</li>
+                            <li>• Multiple worksheets are supported</li>
+                            <li>• Files will be processed automatically</li>
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg" id="submitBtn" disabled>
+                            <i class="fas fa-upload me-2"></i>
+                            Process File
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Processing Modal -->
+<div class="modal fade" id="processingModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-cog fa-spin me-2"></i>
+                    Processing File
+                </h5>
+            </div>
+            <div class="modal-body">
+                <div class="text-center">
+                    <div class="spinner-border text-primary mb-3" role="status">
+                        <span class="visually-hidden">Loading...</span>
+                    </div>
+                    <p>Please wait while we process your Excel file...</p>
+                    <p class="text-muted small">This may take a few moments for large files.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+.upload-area {
+    border: 2px dashed #dee2e6;
+    border-radius: 0.5rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.upload-area:hover {
+    border-color: #3498db;
+    background-color: #f8f9fa;
+}
+
+.upload-area.dragover {
+    border-color: #3498db;
+    background-color: #e3f2fd;
+}
+
+.file-info {
+    background-color: #f8f9fa;
+    border-radius: 0.5rem;
+    padding: 1rem;
+    margin-top: 1rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const uploadArea = document.getElementById('uploadArea');
+    const fileInput = document.getElementById('fileInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const uploadForm = document.getElementById('uploadForm');
+    const processingModal = new bootstrap.Modal(document.getElementById('processingModal'));
+
+    // Drag and drop functionality
+    uploadArea.addEventListener('dragover', function(e) {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+
+    uploadArea.addEventListener('dragleave', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+    });
+
+    uploadArea.addEventListener('drop', function(e) {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            handleFileSelect();
+        }
+    });
+
+    // File input change
+    fileInput.addEventListener('change', handleFileSelect);
+
+    function handleFileSelect() {
+        const file = fileInput.files[0];
+        if (file) {
+            // Validate file type
+            const allowedTypes = ['.xlsx', '.xls', '.XLSX'];
+            const fileExtension = '.' + file.name.split('.').pop().toLowerCase();
+            
+            if (!allowedTypes.includes(fileExtension)) {
+                alert('Please select a valid Excel file (.xlsx, .xls, .XLSX)');
+                fileInput.value = '';
+                submitBtn.disabled = true;
+                return;
+            }
+
+            // Show file info
+            const fileInfo = `
+                <div class="file-info">
+                    <h6><i class="fas fa-file-excel text-success me-2"></i>Selected File:</h6>
+                    <p class="mb-1"><strong>Name:</strong> ${file.name}</p>
+                    <p class="mb-1"><strong>Size:</strong> ${(file.size / 1024 / 1024).toFixed(2)} MB</p>
+                    <p class="mb-0"><strong>Type:</strong> ${file.type || 'Excel file'}</p>
+                </div>
+            `;
+            
+            // Remove existing file info
+            const existingInfo = uploadArea.parentNode.querySelector('.file-info');
+            if (existingInfo) {
+                existingInfo.remove();
+            }
+            
+            uploadArea.parentNode.insertAdjacentHTML('beforeend', fileInfo);
+            submitBtn.disabled = false;
+        }
+    }
+
+    // Form submission
+    uploadForm.addEventListener('submit', function(e) {
+        if (!fileInput.files[0]) {
+            e.preventDefault();
+            alert('Please select a file first');
+            return;
+        }
+        
+        // Show processing modal
+        processingModal.show();
+    });
+});
+</script>
+{% endblock %} 

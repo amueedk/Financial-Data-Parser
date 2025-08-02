@@ -1,6 +1,6 @@
 # Financial Data Parser
 
-A financial data parsing system that can process Excel files, intelligently detect data types, handle various formats, and store data in optimized structures for fast retrieval.
+A financial data parsing system that can process Excel files, intelligently detect data types, handle various formats, and store data in optimized structures for fast retrieval. Available as both a **Command-Line Interface (CLI)** and **Web Application**.
 
 ## Features
 
@@ -46,7 +46,56 @@ pip install -r requirements.txt
 
 ## Quick Start
 
-### Basic Usage
+### Command-Line Interface (CLI)
+
+Run the interactive CLI:
+
+```bash
+python cli.py
+```
+
+**CLI Features:**
+- 📁 Load Excel files from `data/sample/` directory
+- 📊 Interactive data aggregation with column guidance
+- 💾 Export data to CSV/JSON formats
+- ⚡ Performance statistics and memory usage
+- 🧪 Built-in testing capabilities
+- ❓ Comprehensive help and guidance
+
+**CLI Usage:**
+1. Start the CLI: `python cli.py`
+2. Choose option 1 to load Excel files
+3. Choose option 2 for data aggregation
+4. Follow the column guidance (🔢 numeric, 📊 categorical, 📅 date)
+5. Export results with option 3
+
+### Web Application
+
+Run the Flask web app:
+
+```bash
+python web_app.py
+```
+
+Then open your browser to: `http://localhost:5000`
+
+**Web App Features:**
+- 🌐 Modern web interface with Bootstrap styling
+- 📤 Drag-and-drop file upload
+- 📊 Interactive dashboard with data overview
+- 🔍 Real-time data aggregation with column analysis
+- 💾 Export functionality
+- 🔄 Auto-processing of files in uploads folder
+- 📅 Smart column type detection (numeric, categorical, date)
+
+**Web App Usage:**
+1. Start the web app: `python web_app.py`
+2. Open browser: `http://localhost:5000`
+3. Upload Excel files or use existing files in uploads folder
+4. Navigate to Dashboard for data analysis
+5. Use the aggregation interface with column guidance
+
+### Basic Usage (Programmatic)
 
 ```python
 from src.core.financial_parser import FinancialDataParser
@@ -94,6 +143,7 @@ This will:
 4. Demonstrate querying and aggregation
 5. Export processed data
 6. Generate a comprehensive report
+
 
 ## Architecture
 
@@ -228,20 +278,6 @@ The system includes comprehensive error handling:
 - Type detection failures
 - Storage operation errors
 - Detailed error reporting and logging
-
-## Output Formats
-
-### Processed Data
-- **CSV**: Standard comma-separated values
-- **JSON**: Structured data format
-- **Excel**: Native Excel format
-
-### Reports
-- **Processing Report**: Comprehensive JSON report with all processing details
-- **Performance Statistics**: Memory usage and performance metrics
-- **Data Quality Report**: Parsing success rates and error summaries
-
-
 ## Project Structure
 
 ```
@@ -254,11 +290,18 @@ financial-data-parser/
 │   │   ├── data_storage.py
 │   │   └── financial_parser.py
 │   └── utils/
+├── templates/
+│   ├── base.html
+│   ├── index.html
+│   ├── upload.html
+│   └── dashboard.html
 ├── tests/
 │   └── test_format_parser.py
 ├── data/
 │   ├── sample/
 │   └── processed/
+├── cli.py
+├── web_app.py
 ├── main.py
 ├── requirements.txt
 └── README.md

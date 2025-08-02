@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Financial Data Parser{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1 class="mb-4">📊 Dashboard</h1>
+    
+    {% if not data_loaded %}
+    <div class="alert alert-info">
+        <h4>📁 No Data Loaded</h4>
+        <p>Upload Excel files to get started with data analysis.</p>
+        <div class="btn-group" role="group">
+            <a href="{{ url_for('upload_file') }}" class="btn btn-primary">📤 Upload Files</a>
+            <a href="{{ url_for('reload_data') }}" class="btn btn-secondary">🔄 Reload Data</a>
+        </div>
+    </div>
+    {% else %}
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h5 class="card-title">📊 Datasets</h5>
+                    <h3>{{ overview.datasets|length }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">💾 Memory</h5>
+                    <h3>{{ "%.2f"|format(perf_stats.total_memory_usage / 1024 / 1024) }} MB</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">📋 Total Columns</h5>
+                    <h3>{{ overview.type_summary.values()|sum }}</h3>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">📈 Type Distribution</h5>
+                    <h3>{{ overview.type_summary|length }}</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Dataset Information -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>📄 Dataset Information</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Dataset</th>
+                            <th>Rows</th>
+                            <th>Columns</th>
+                            <th>Memory</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="datasets-table">
+                        <!-- Data will be loaded via JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Aggregation -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>📊 Data Aggregation</h5>
+        </div>
+        <div class="card-body">
+            <form id="aggregate-form">
+                <div class="row">
+                    <div class="col-md-4">
+                        <label for="dataset-select">Dataset:</label>
+                        <select class="form-control" id="dataset-select" required>
+                            <option value="">Select Dataset</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="group-by-select">Group By:</label>
+                        <select class="form-control" id="group-by-select" required>
+                            <option value="">Select Column</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="measure-select">Aggregate:</label>
+                        <select class="form-control" id="measure-select" required>
+                            <option value="">Select Column</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <button type="submit" class="btn btn-primary">📊 Aggregate Data</button>
+                </div>
+            </form>
+            
+            <div id="aggregation-results" class="mt-4" style="display: none;">
+                <h6>📋 Results:</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped" id="results-table">
+                        <thead>
+                            <tr>
+                                <th>Group</th>
+                                <th>Count</th>
+                                <th>Sum</th>
+                                <th>Average</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Export Options -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>💾 Export Data</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <a href="{{ url_for('export_data', format='csv') }}" class="btn btn-success btn-lg btn-block">
+                        📄 Export CSV
+                    </a>
+                </div>
+                <div class="col-md-6">
+                    <a href="{{ url_for('export_data', format='json') }}" class="btn btn-info btn-lg btn-block">
+                        📊 Export JSON Report
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Performance Statistics -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>⚡ Performance Statistics</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <h6>System Overview:</h6>
+                    <ul class="list-unstyled">
+                        <li><strong>Total Datasets:</strong> {{ perf_stats.total_datasets }}</li>
+                        <li><strong>Total Memory:</strong> {{ "%.2f"|format(perf_stats.total_memory_usage / 1024 / 1024) }} MB</li>
+                    </ul>
+                </div>
+                <div class="col-md-6">
+                    <h6>Dataset Details:</h6>
+                    <div id="perf-details">
+                        <!-- Performance details will be loaded via JavaScript -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Clear Data -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5>🗑️ Data Management</h5>
+        </div>
+        <div class="card-body">
+            <a href="{{ url_for('clear_data') }}" class="btn btn-danger" onclick="return confirm('Are you sure you want to clear all data?')">
+                🗑️ Clear All Data
+            </a>
+        </div>
+    </div>
+
+    {% endif %}
+</div>
+
+<script>
+// Load datasets on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadDatasets();
+    loadPerformanceDetails();
+});
+
+function loadDatasets() {
+    fetch('/api/datasets')
+        .then(response => response.json())
+        .then(data => {
+            const table = document.getElementById('datasets-table');
+            const datasetSelect = document.getElementById('dataset-select');
+            
+            table.innerHTML = '';
+            datasetSelect.innerHTML = '<option value="">Select Dataset</option>';
+            
+            data.datasets.forEach(dataset => {
+                // Add to table
+                const row = table.insertRow();
+                row.innerHTML = `
+                    <td>${dataset.name}</td>
+                    <td>${dataset.rows.toLocaleString()}</td>
+                    <td>${dataset.columns}</td>
+                    <td>${(dataset.memory_usage / 1024).toFixed(2)} KB</td>
+                    <td>
+                        <button class="btn btn-sm btn-info" onclick="viewSample('${dataset.name}')">👁️ Sample</button>
+                    </td>
+                `;
+                
+                // Add to select
+                const option = document.createElement('option');
+                option.value = dataset.name;
+                option.textContent = dataset.name;
+                datasetSelect.appendChild(option);
+            });
+        });
+}
+
+function loadPerformanceDetails() {
+    fetch('/api/datasets')
+        .then(response => response.json())
+        .then(data => {
+            const perfDetails = document.getElementById('perf-details');
+            let html = '';
+            
+            data.datasets.forEach(dataset => {
+                html += `
+                    <div class="mb-2">
+                        <strong>${dataset.name}:</strong><br>
+                        <small>Rows: ${dataset.rows.toLocaleString()} | 
+                        Memory: ${(dataset.memory_usage / 1024).toFixed(2)} KB</small>
+                    </div>
+                `;
+            });
+            
+            perfDetails.innerHTML = html;
+        });
+}
+
+// Handle dataset selection for aggregation
+document.getElementById('dataset-select').addEventListener('change', function() {
+    const datasetName = this.value;
+    if (datasetName) {
+        loadColumns(datasetName);
+    } else {
+        document.getElementById('group-by-select').innerHTML = '<option value="">Select Column</option>';
+        document.getElementById('measure-select').innerHTML = '<option value="">Select Column</option>';
+    }
+});
+
+function loadColumns(datasetName) {
+    fetch(`/api/columns/${datasetName}`)
+        .then(response => response.json())
+        .then(data => {
+            const groupBySelect = document.getElementById('group-by-select');
+            const measureSelect = document.getElementById('measure-select');
+            
+            groupBySelect.innerHTML = '<option value="">Select Column</option>';
+            measureSelect.innerHTML = '<option value="">Select Column</option>';
+            
+            // Add guidance info
+            let numericColumns = [];
+            let categoricalColumns = [];
+            
+            data.column_info.forEach(col => {
+                const optionText = `${col.name} (${col.unique_count} unique)`;
+                
+                // Add to group by select (categorical columns work best)
+                const groupOption = document.createElement('option');
+                groupOption.value = col.name;
+                groupOption.textContent = optionText;
+                if (col.is_categorical) {
+                    groupOption.textContent += ' 📊';
+                    categoricalColumns.push(col.name);
+                }
+                if (col.is_date) {
+                    groupOption.textContent += ' 📅';
+                }
+                groupBySelect.appendChild(groupOption);
+                
+                // Add to measure select (numeric columns work best, but not dates)
+                const measureOption = document.createElement('option');
+                measureOption.value = col.name;
+                measureOption.textContent = optionText;
+                if (col.is_numeric && !col.is_date) {
+                    measureOption.textContent += ' 🔢';
+                    numericColumns.push(col.name);
+                }
+                if (col.is_date) {
+                    measureOption.textContent += ' 📅';
+                }
+                measureSelect.appendChild(measureOption);
+            });
+            
+            // Show guidance
+            const guidanceDiv = document.createElement('div');
+            guidanceDiv.className = 'alert alert-info mt-3';
+            guidanceDiv.innerHTML = `
+                <strong>💡 Column Guidance:</strong><br>
+                <strong>📊 Good for grouping:</strong> ${categoricalColumns.slice(0, 5).join(', ')}${categoricalColumns.length > 5 ? '...' : ''}<br>
+                <strong>🔢 Good for aggregation:</strong> ${numericColumns.slice(0, 5).join(', ')}${numericColumns.length > 5 ? '...' : ''}<br>
+                <strong>📅 Date columns:</strong> Good for grouping, not for aggregation
+            `;
+            
+            // Remove existing guidance
+            const existingGuidance = document.querySelector('.alert-info');
+            if (existingGuidance) existingGuidance.remove();
+            
+            document.getElementById('aggregate-form').appendChild(guidanceDiv);
+        });
+}
+
+// Handle aggregation form submission
+document.getElementById('aggregate-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const datasetName = document.getElementById('dataset-select').value;
+    const groupBy = document.getElementById('group-by-select').value;
+    const measure = document.getElementById('measure-select').value;
+    
+    if (!datasetName || !groupBy || !measure) {
+        alert('Please select all required fields');
+        return;
+    }
+    
+    // Show loading state
+    const submitBtn = this.querySelector('button[type="submit"]');
+    const originalText = submitBtn.textContent;
+    submitBtn.textContent = '🔄 Processing...';
+    submitBtn.disabled = true;
+    
+    fetch('/api/aggregate', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+            dataset: datasetName,
+            group_by: groupBy,
+            measure: measure
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.error) {
+            // Show detailed error message
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'alert alert-danger mt-3';
+            errorDiv.innerHTML = `
+                <strong>❌ Aggregation Error:</strong><br>
+                ${data.error}<br><br>
+                <strong>💡 Tips:</strong><br>
+                • Use numeric columns (like Amount, Price, Quantity) for aggregation<br>
+                • Use categorical columns (like Customer Name, Product, Date) for grouping<br>
+                • Avoid columns with too many unique values for grouping
+            `;
+            
+            // Remove any existing error messages
+            const existingError = document.querySelector('.alert-danger');
+            if (existingError) existingError.remove();
+            
+            document.getElementById('aggregate-form').appendChild(errorDiv);
+            return;
+        }
+        
+        // Remove any existing error messages
+        const existingError = document.querySelector('.alert-danger');
+        if (existingError) existingError.remove();
+        
+        displayAggregationResults(data);
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Network error. Please try again.');
+    })
+    .finally(() => {
+        // Restore button state
+        submitBtn.textContent = originalText;
+        submitBtn.disabled = false;
+    });
+});
+
+function displayAggregationResults(data) {
+    const resultsDiv = document.getElementById('aggregation-results');
+    const table = document.getElementById('results-table').getElementsByTagName('tbody')[0];
+    
+    table.innerHTML = '';
+    
+    data.data.forEach(row => {
+        const tr = table.insertRow();
+        tr.innerHTML = `
+            <td>${row.name || 'N/A'}</td>
+            <td>${row.Count}</td>
+            <td>${row.Sum}</td>
+            <td>${row.Average}</td>
+        `;
+    });
+    
+    resultsDiv.style.display = 'block';
+    
+    // Show summary
+    const summary = document.createElement('div');
+    summary.className = 'alert alert-info mt-3';
+    summary.innerHTML = `
+        <strong>Summary:</strong> ${data.count} results shown (${data.total_groups} total groups)
+    `;
+    resultsDiv.appendChild(summary);
+}
+
+function viewSample(datasetName) {
+    fetch(`/api/sample/${datasetName}`)
+        .then(response => response.json())
+        .then(data => {
+            let html = `
+                <div class="modal fade" id="sampleModal" tabindex="-1">
+                    <div class="modal-dialog modal-xl">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title">Sample Data: ${datasetName}</h5>
+                                <button type="button" class="close" data-dismiss="modal">
+                                    <span>&times;</span>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <p><strong>Total Rows:</strong> ${data.total_rows.toLocaleString()}</p>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-striped">
+                                        <thead>
+                                            <tr>
+                                                ${data.columns.map(col => `<th>${col}</th>`).join('')}
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            ${data.data.map(row => `
+                                                <tr>
+                                                    ${data.columns.map(col => `<td>${row[col] || ''}</td>`).join('')}
+                                                </tr>
+                                            `).join('')}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Remove existing modal
+            const existingModal = document.getElementById('sampleModal');
+            if (existingModal) {
+                existingModal.remove();
+            }
+            
+            // Add new modal
+            document.body.insertAdjacentHTML('beforeend', html);
+            
+            // Show modal
+            $('#sampleModal').modal('show');
+        });
+}
+</script>
+{% endblock %} 

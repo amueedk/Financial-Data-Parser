@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Home - Financial Data Parser{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body text-center">
+                <h1 class="display-4 mb-4">
+                    <i class="fas fa-chart-line text-primary me-3"></i>
+                    Financial Data Parser
+                </h1>
+                <p class="lead mb-4">
+                    Process Excel files, detect data types, parse formats, and analyze financial data efficiently
+                </p>
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-file-excel fa-3x text-success mb-3"></i>
+                                <h5 class="card-title">Excel Processing</h5>
+                                <p class="card-text">Load and process Excel files with multiple worksheets</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-brain fa-3x text-info mb-3"></i>
+                                <h5 class="card-title">Smart Detection</h5>
+                                <p class="card-text">Intelligent data type detection and format parsing</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card h-100">
+                            <div class="card-body text-center">
+                                <i class="fas fa-search fa-3x text-warning mb-3"></i>
+                                <h5 class="card-title">Fast Analysis</h5>
+                                <p class="card-text">Query, aggregate, and analyze data with optimized storage</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <a href="{{ url_for('upload_file') }}" class="btn btn-primary btn-lg w-100 mb-3">
+                            <i class="fas fa-upload me-2"></i>
+                            Upload Excel Files
+                        </a>
+                    </div>
+                    <div class="col-md-6">
+                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-primary btn-lg w-100 mb-3">
+                            <i class="fas fa-tachometer-alt me-2"></i>
+                            View Dashboard
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-list me-2"></i>
+                    Features
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-check text-success me-2"></i>Excel File Processing</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• Multiple worksheet support</li>
+                            <li>• Automatic file detection</li>
+                            <li>• Error handling and validation</li>
+                        </ul>
+                        
+                        <h6><i class="fas fa-check text-success me-2"></i>Data Type Detection</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• String, Number, Date classification</li>
+                            <li>• Confidence scoring</li>
+                            <li>• Format pattern recognition</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6><i class="fas fa-check text-success me-2"></i>Format Parsing</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• Currency formats ($, €, ₹)</li>
+                            <li>• Date formats (multiple standards)</li>
+                            <li>• Negative number formats</li>
+                        </ul>
+                        
+                        <h6><i class="fas fa-check text-success me-2"></i>Data Analysis</h6>
+                        <ul class="list-unstyled ms-4">
+                            <li>• Fast querying and filtering</li>
+                            <li>• Aggregation and grouping</li>
+                            <li>• Export to CSV/JSON</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %} 
